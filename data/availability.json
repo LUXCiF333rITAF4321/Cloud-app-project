@@ -1,0 +1,62 @@
+[
+  {
+    "id": "a_1001",
+    "name": "Conference Room A",
+    "itemName": "Conference Room A",
+    "description": "Fits up to 20 people",
+    "date": "2026-06-01",
+    "time": "10:00",
+    "capacity": 20,
+    "price": 50,
+    "isAvailable": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "a_1002",
+    "name": "Private Study Room",
+    "itemName": "Private Study Room",
+    "description": "Quiet room for individual work",
+    "date": "2026-06-01",
+    "time": "14:00",
+    "capacity": 4,
+    "price": 25,
+    "isAvailable": true,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "a_1778594756107",
+    "name": "room 1",
+    "itemName": "room 1",
+    "description": "5 people",
+    "date": "2026-05-13",
+    "time": "22:22",
+    "capacity": 5,
+    "price": 56,
+    "isAvailable": false,
+    "createdAt": "2026-05-12T14:05:56.107Z"
+  },
+  {
+    "id": "a_1778596807167",
+    "name": "Conference Room A",
+    "itemName": "Conference Room A",
+    "description": "Fits up to 20 people",
+    "date": "2026-05-20",
+    "time": "14:00",
+    "capacity": 20,
+    "price": 100,
+    "isAvailable": true,
+    "createdAt": "2026-05-12T14:40:07.167Z"
+  },
+  {
+    "id": "a_1778596831636",
+    "name": "Conference Room A",
+    "itemName": "Conference Room A",
+    "description": "Fits up to 20 people",
+    "date": "2026-05-20",
+    "time": "14:00",
+    "capacity": 20,
+    "price": 100,
+    "isAvailable": true,
+    "createdAt": "2026-05-12T14:40:31.636Z"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "u_1001",
+    "name": "Demo User",
+    "email": "demo@example.com",
+    "password": "$2a$10$ExampleHashOnlyRegisterANewUserToLogin",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "u_1778594630806",
+    "name": "saad ouddah",
+    "email": "saad@gmail.com",
+    "password": "$2a$10$ViPVFszCef/Zl0A.5aByeOe5jMZyyWL0RVXUO/XNP2YVrna.2x.Ha",
+    "createdAt": "2026-05-12T14:03:50.806Z"
+  },
+  {
+    "id": "u_1778596559958",
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "$2a$10$JVSq3jQ6hzuNXQiY60MKO.nP6WCQ6WlypGsiDXNCEg4LlgJzu7kdO",
+    "createdAt": "2026-05-12T14:35:59.958Z"
+  }
+]

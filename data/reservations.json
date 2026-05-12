@@ -1,0 +1,28 @@
+[
+  {
+    "id": "r_1778594772625",
+    "userId": "u_1778594630806",
+    "userName": "saad ouddah",
+    "availabilityId": "a_1778594756107",
+    "itemName": "room 1",
+    "name": "room 1",
+    "date": "2026-05-13",
+    "time": "22:22",
+    "price": 56,
+    "status": "confirmed",
+    "createdAt": "2026-05-12T14:06:12.625Z"
+  },
+  {
+    "id": "r_1778597035382",
+    "userId": "u_1778594630806",
+    "userName": "saad ouddah",
+    "availabilityId": "a_1001",
+    "itemName": "Conference Room A",
+    "name": "Conference Room A",
+    "date": "2026-06-01",
+    "time": "10:00",
+    "price": 50,
+    "status": "confirmed",
+    "createdAt": "2026-05-12T14:43:55.382Z"
+  }
+]

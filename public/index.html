@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReserveIt &mdash; Reservation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c28;
+      --border: #2a2a3a;
+      --accent: #7c6aff;
+      --accent2: #ff6a9b;
+      --accent3: #6affdc;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --success: #4cff9e;
+      --error: #ff5c7a;
+      --warning: #ffc14a;
+      --radius: 14px;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(124,106,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,106,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo {
+      font-family: var(--font-head);
+      font-size: 1.4rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .nav-status { display: flex; align-items: center; gap: 12px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    #nav-user { font-size: 0.85rem; color: var(--muted); }
+    #nav-user span { color: var(--accent); font-weight: 500; }
+    .btn-logout {
+      padding: 6px 16px; border-radius: 8px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.8rem; cursor: pointer;
+      transition: all 0.2s; display: none;
+    }
+    .btn-logout:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+    .tabs {
+      display: flex; gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px; margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 10px 20px; border-radius: 10px;
+      border: none; background: transparent;
+      color: var(--muted); font-family: var(--font-head);
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; flex: 1; white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: var(--surface2);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--border);
+    }
+    .tab-icon { margin-right: 6px; }
+
+    .panel { display: none; animation: fadeIn 0.3s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1rem; font-weight: 700;
+      color: var(--text); margin-bottom: 1.2rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      width: 3px; height: 18px; border-radius: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--accent2));
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.05em; }
+    input, select {
+      width: 100%; padding: 10px 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: var(--font-body); font-size: 0.9rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+
+    .btn {
+      padding: 11px 24px; border-radius: 10px;
+      border: none; cursor: pointer;
+      font-family: var(--font-head); font-size: 0.85rem; font-weight: 600;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #9d6aff);
+      color: white;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,106,255,0.4); }
+    .btn-secondary {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger {
+      background: rgba(255,92,122,0.12); border: 1px solid rgba(255,92,122,0.3); color: var(--error);
+    }
+    .btn-danger:hover { background: rgba(255,92,122,0.2); }
+    .btn-success {
+      background: linear-gradient(135deg, #2ecc71, #1abc9c);
+      color: white;
+    }
+    .btn-success:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+    .btn-sm { padding: 7px 14px; font-size: 0.78rem; }
+
+    #toast-container {
+      position: fixed; top: 80px; right: 20px;
+      z-index: 9999; display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      padding: 12px 18px; border-radius: 10px;
+      font-size: 0.85rem; font-weight: 500;
+      animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+      min-width: 250px; display: flex; align-items: center; gap: 10px;
+      backdrop-filter: blur(20px);
+    }
+    .toast.success { background: rgba(76,255,158,0.15); border: 1px solid rgba(76,255,158,0.3); color: var(--success); }
+    .toast.error   { background: rgba(255,92,122,0.15); border: 1px solid rgba(255,92,122,0.3); color: var(--error); }
+    .toast.info    { background: rgba(124,106,255,0.15); border: 1px solid rgba(124,106,255,0.3); color: var(--accent); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeOut { to { opacity: 0; transform: translateX(20px); } }
+
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .item-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem;
+      transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .item-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .item-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .item-card:hover::before { opacity: 1; }
+    .item-name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+    .item-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .item-price {
+      font-family: var(--font-head); font-size: 1.3rem; font-weight: 800;
+      color: var(--accent3); margin: 8px 0;
+    }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em;
+    }
+    .badge-available { background: rgba(76,255,158,0.15); color: var(--success); border: 1px solid rgba(76,255,158,0.3); }
+    .badge-unavailable { background: rgba(255,92,122,0.15); color: var(--error); border: 1px solid rgba(255,92,122,0.3); }
+    .badge-success { background: rgba(76,255,158,0.15); color: var(--success); }
+    .badge-failed { background: rgba(255,92,122,0.15); color: var(--error); }
+    .badge-confirmed { background: rgba(124,106,255,0.15); color: var(--accent); }
+    .item-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      padding: 12px 16px; text-align: left;
+      background: var(--surface2);
+      color: var(--muted); font-weight: 600;
+      font-family: var(--font-head); font-size: 0.75rem; letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(42,42,58,0.5);
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(124,106,255,0.04); }
+
+    .empty {
+      text-align: center; padding: 3rem 1rem;
+      color: var(--muted); font-size: 0.9rem;
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.4; }
+
+    .auth-toggle {
+      display: flex; gap: 4px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 4px;
+      margin-bottom: 1.5rem; width: fit-content;
+    }
+    .auth-btn {
+      padding: 8px 20px; border-radius: 8px;
+      border: none; background: transparent;
+      color: var(--muted); font-family: var(--font-head);
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .auth-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+
+    .token-box {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      font-size: 0.72rem; color: var(--accent3);
+      word-break: break-all; font-family: monospace;
+      margin-top: 10px; display: none;
+    }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;
+    }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(124,106,255,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 640px) {
+      main { padding: 1rem; }
+      nav { padding: 0 1rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .tabs { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<nav>
+  <div class="logo">&#11041; ReserveIt</div>
+  <div class="nav-status">
+    <div class="status-dot" id="status-dot"></div>
+    <div id="nav-user">Not logged in</div>
+    <button class="btn-logout" id="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('auth')" id="tab-auth"><span class="tab-icon">&#128274;</span>Auth</button>
+    <button class="tab" onclick="switchTab('availability')" id="tab-availability"><span class="tab-icon">&#128197;</span>Availability</button>
+    <button class="tab" onclick="switchTab('reservations')" id="tab-reservations"><span class="tab-icon">&#128203;</span>Reservations</button>
+    <button class="tab" onclick="switchTab('payments')" id="tab-payments"><span class="tab-icon">&#128179;</span>Payments</button>
+  </div>
+
+  <div class="panel active" id="panel-auth">
+    <div class="auth-toggle">
+      <button class="auth-btn active" id="auth-login-btn" onclick="showAuthForm('login')">Login</button>
+      <button class="auth-btn" id="auth-register-btn" onclick="showAuthForm('register')">Register</button>
+    </div>
+
+    <div class="card" style="max-width: 480px;">
+      <div id="form-login">
+        <div class="card-title">Sign In</div>
+        <div class="form-group">
+          <label>EMAIL</label>
+          <input type="email" id="login-email" placeholder="alice@example.com" />
+        </div>
+        <div class="form-group">
+          <label>PASSWORD</label>
+          <input type="password" id="login-password" placeholder="minimum 6 characters" />
+        </div>
+        <button class="btn btn-primary" onclick="login()">Login &rarr;</button>
+        <div class="token-box" id="token-display"></div>
+      </div>
+
+      <div id="form-register" style="display:none;">
+        <div class="card-title">Create Account</div>
+        <div class="form-group">
+          <label>FULL NAME</label>
+          <input type="text" id="reg-name" placeholder="Alice Johnson" />
+        </div>
+        <div class="form-group">
+          <label>EMAIL</label>
+          <input type="email" id="reg-email" placeholder="alice@example.com" />
+        </div>
+        <div class="form-group">
+          <label>PASSWORD</label>
+          <input type="password" id="reg-password" placeholder="minimum 6 characters" />
+        </div>
+        <button class="btn btn-primary" onclick="register()">Register &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-availability">
+    <div class="card">
+      <div class="card-title">Add Availability Slot</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ITEM NAME</label>
+          <input type="text" id="av-name" placeholder="Conference Room A" />
+        </div>
+        <div class="form-group">
+          <label>DESCRIPTION</label>
+          <input type="text" id="av-desc" placeholder="Fits up to 20 people" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>DATE</label>
+          <input type="date" id="av-date" />
+        </div>
+        <div class="form-group">
+          <label>TIME</label>
+          <input type="time" id="av-time" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>CAPACITY</label>
+          <input type="number" id="av-capacity" placeholder="10" min="1" />
+        </div>
+        <div class="form-group">
+          <label>PRICE ($)</label>
+          <input type="number" id="av-price" placeholder="50" min="0" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addAvailability()">+ Add Slot</button>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-header">
+      <div class="section-title">Available Slots</div>
+      <button class="btn btn-secondary btn-sm" onclick="loadAvailability()">Refresh</button>
+    </div>
+    <div class="item-grid" id="availability-list">
+      <div class="empty"><div class="empty-icon">&#128197;</div>Loading...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-reservations">
+    <div class="card">
+      <div class="card-title">Make a Reservation</div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">
+        You must be logged in. Use an Availability ID from the Availability tab.
+      </p>
+      <div class="form-group">
+        <label>AVAILABILITY ID</label>
+        <input type="text" id="res-avail-id" placeholder="e.g. a_1001" />
+      </div>
+      <button class="btn btn-primary" onclick="createReservation()">Reserve Now</button>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-header">
+      <div class="section-title">My Reservations</div>
+      <button class="btn btn-secondary btn-sm" onclick="loadReservations()">Refresh</button>
+    </div>
+    <div class="table-wrap" id="reservations-table">
+      <div class="empty"><div class="empty-icon">&#128203;</div>Loading...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-payments">
+    <div class="card">
+      <div class="card-title">Process a Payment</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>RESERVATION ID</label>
+          <input type="text" id="pay-res-id" placeholder="e.g. r_1001" />
+        </div>
+        <div class="form-group">
+          <label>USER ID</label>
+          <input type="text" id="pay-user-id" placeholder="e.g. u_1001" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>AMOUNT ($)</label>
+          <input type="number" id="pay-amount" placeholder="100" min="1" />
+        </div>
+        <div class="form-group">
+          <label>PAYMENT METHOD</label>
+          <select id="pay-method">
+            <option value="credit_card">Credit Card</option>
+            <option value="debit_card">Debit Card</option>
+            <option value="paypal">PayPal</option>
+            <option value="cash">Cash</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-success" onclick="processPayment()">Pay Now</button>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-header">
+      <div class="section-title">Payment History</div>
+      <button class="btn btn-secondary btn-sm" onclick="loadPayments()">Refresh</button>
+    </div>
+    <div class="table-wrap" id="payments-table">
+      <div class="empty"><div class="empty-icon">&#128179;</div>Loading...</div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API = '';
+  let token = localStorage.getItem('token') || null;
+  let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+
+  window.onload = () => {
+    updateNavUser();
+    checkGateway();
+    loadAvailability();
+    loadReservations();
+    loadPayments();
+  };
+
+  async function checkGateway() {
+    try {
+      const r = await fetch(`${API}/api/health`);
+      if (r.ok) document.getElementById('status-dot').classList.add('online');
+    } catch (error) {
+      toast('Gateway is offline. Start npm run gateway.', 'error');
+    }
+  }
+
+  function getError(data, fallback) {
+    return data?.error || data?.message || fallback;
+  }
+
+  function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icon = type === 'success' ? '&check;' : type === 'error' ? '&times;' : 'i';
+    el.innerHTML = `<span>${icon}</span> ${msg}`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function showAuthForm(form) {
+    document.getElementById('form-login').style.display = form === 'login' ? 'block' : 'none';
+    document.getElementById('form-register').style.display = form === 'register' ? 'block' : 'none';
+    document.getElementById('auth-login-btn').classList.toggle('active', form === 'login');
+    document.getElementById('auth-register-btn').classList.toggle('active', form === 'register');
+  }
+
+  async function register() {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) return toast('All fields are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/users/register`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Registration failed.'), 'error');
+      toast('Account created. Please log in.', 'success');
+      showAuthForm('login');
+    } catch (error) {
+      toast('Could not reach server.', 'error');
+    }
+  }
+
+  async function login() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) return toast('Email and password are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/users/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Login failed.'), 'error');
+
+      token = d.token;
+      currentUser = d.user;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(currentUser));
+
+      const tokenDisplay = document.getElementById('token-display');
+      tokenDisplay.textContent = 'Token: ' + token;
+      tokenDisplay.style.display = 'block';
+
+      updateNavUser();
+      toast(`Welcome back, ${d.user.name}!`, 'success');
+    } catch (error) {
+      toast('Could not reach server.', 'error');
+    }
+  }
+
+  function logout() {
+    token = null;
+    currentUser = null;
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    document.getElementById('token-display').style.display = 'none';
+    updateNavUser();
+    toast('Logged out.', 'info');
+  }
+
+  function updateNavUser() {
+    const userText = document.getElementById('nav-user');
+    const logoutButton = document.getElementById('btn-logout');
+    if (currentUser) {
+      userText.innerHTML = `Logged in as <span>${currentUser.name}</span>`;
+      logoutButton.style.display = 'block';
+    } else {
+      userText.innerHTML = 'Not logged in';
+      logoutButton.style.display = 'none';
+    }
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  async function loadAvailability() {
+    try {
+      const r = await fetch(`${API}/api/availability`);
+      const items = await r.json();
+      const list = document.getElementById('availability-list');
+      if (!items.length) {
+        list.innerHTML = '<div class="empty"><div class="empty-icon">&#128197;</div>No slots yet. Add one above.</div>';
+        return;
+      }
+      list.innerHTML = items.map(item => {
+        const name = item.name || item.itemName;
+        return `
+          <div class="item-card">
+            <div class="item-name">${name}</div>
+            <div class="item-meta">Date: ${item.date} at ${item.time}</div>
+            <div class="item-meta">Capacity: ${item.capacity || 1}</div>
+            <div class="item-meta">${item.description || ''}</div>
+            <div class="item-meta" style="font-size:0.72rem;color:var(--accent);font-family:monospace">ID: ${item.id}</div>
+            <div class="item-price">$${item.price || 0}</div>
+            <span class="badge ${item.isAvailable ? 'badge-available' : 'badge-unavailable'}">
+              ${item.isAvailable ? 'Available' : 'Booked'}
+            </span>
+            <div class="item-actions">
+              <button class="btn btn-secondary btn-sm" onclick="useAvailability('${item.id}')">Use ID</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAvailability('${item.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (error) {
+      toast('Could not load availability.', 'error');
+    }
+  }
+
+  function useAvailability(id) {
+    document.getElementById('res-avail-id').value = id;
+    switchTab('reservations');
+    toast('Availability ID copied to reservation form.', 'success');
+  }
+
+  async function addAvailability() {
+    const name = document.getElementById('av-name').value.trim();
+    const description = document.getElementById('av-desc').value.trim();
+    const date = document.getElementById('av-date').value;
+    const time = document.getElementById('av-time').value;
+    const capacity = document.getElementById('av-capacity').value;
+    const price = document.getElementById('av-price').value;
+    if (!name || !date || !time) return toast('Name, date, and time are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/availability`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description, date, time, capacity: Number(capacity) || 1, price: Number(price) || 0 })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Could not add slot.'), 'error');
+      toast('Slot added.', 'success');
+      loadAvailability();
+    } catch (error) {
+      toast('Could not add slot.', 'error');
+    }
+  }
+
+  async function deleteAvailability(id) {
+    if (!confirm('Delete this availability slot?')) return;
+    try {
+      const r = await fetch(`${API}/api/availability/${id}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Could not delete slot.'), 'error');
+      toast('Slot deleted.', 'success');
+      loadAvailability();
+    } catch (error) {
+      toast('Could not delete slot.', 'error');
+    }
+  }
+
+  async function loadReservations() {
+    try {
+      const r = await fetch(`${API}/api/reservations`);
+      const items = await r.json();
+      const el = document.getElementById('reservations-table');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty"><div class="empty-icon">&#128203;</div>No reservations yet.</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>User</th><th>Item</th><th>Date</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${items.map(reservation => `
+            <tr>
+              <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${reservation.id}</td>
+              <td>${reservation.userName || reservation.userId}</td>
+              <td>${reservation.itemName || reservation.name}</td>
+              <td>${reservation.date} ${reservation.time}</td>
+              <td style="color:var(--accent3);font-weight:600">$${reservation.price || 0}</td>
+              <td><span class="badge badge-confirmed">${reservation.status}</span></td>
+              <td><button class="btn btn-danger btn-sm" onclick="cancelReservation('${reservation.id}')">Cancel</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch (error) {
+      toast('Could not load reservations.', 'error');
+    }
+  }
+
+  async function createReservation() {
+    if (!token) return toast('You must be logged in first.', 'error');
+    const availabilityId = document.getElementById('res-avail-id').value.trim();
+    if (!availabilityId) return toast('Availability ID is required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/reservations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ availabilityId })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Could not create reservation.'), 'error');
+      toast('Reservation created.', 'success');
+      loadReservations();
+      loadAvailability();
+    } catch (error) {
+      toast('Could not create reservation.', 'error');
+    }
+  }
+
+  async function cancelReservation(id) {
+    if (!confirm('Cancel this reservation?')) return;
+    try {
+      const r = await fetch(`${API}/api/reservations/${id}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Could not cancel reservation.'), 'error');
+      toast('Reservation cancelled.', 'success');
+      loadReservations();
+      loadAvailability();
+    } catch (error) {
+      toast('Could not cancel reservation.', 'error');
+    }
+  }
+
+  async function loadPayments() {
+    try {
+      const r = await fetch(`${API}/api/payments`);
+      const items = await r.json();
+      const el = document.getElementById('payments-table');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty"><div class="empty-icon">&#128179;</div>No payments yet.</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Reservation</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction</th></tr></thead>
+          <tbody>${items.map(payment => `
+            <tr>
+              <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${payment.id}</td>
+              <td style="font-family:monospace;font-size:0.75rem">${payment.reservationId}</td>
+              <td style="color:var(--accent3);font-weight:600">$${payment.amount}</td>
+              <td>${String(payment.method).replace('_', ' ')}</td>
+              <td><span class="badge ${payment.status === 'success' ? 'badge-success' : 'badge-failed'}">${payment.status}</span></td>
+              <td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">${payment.transactionId || '-'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch (error) {
+      toast('Could not load payments.', 'error');
+    }
+  }
+
+  async function processPayment() {
+    const reservationId = document.getElementById('pay-res-id').value.trim();
+    const userId = document.getElementById('pay-user-id').value.trim();
+    const amount = document.getElementById('pay-amount').value;
+    const method = document.getElementById('pay-method').value;
+    if (!reservationId || !userId || !amount) return toast('All payment fields are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/payments`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservationId, userId, amount: Number(amount), method })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Payment failed.'), 'error');
+
+      if (d.payment?.status === 'success') {
+        toast(`Payment successful. TXN: ${d.payment.transactionId}`, 'success');
+      } else {
+        toast('Payment failed. Try again.', 'error');
+      }
+      loadPayments();
+    } catch (error) {
+      toast('Could not process payment.', 'error');
+    }
+  }
+</script>
+</body>
+</html>

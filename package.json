@@ -1,0 +1,36 @@
+{
+  "name": "reservation-app",
+  "version": "1.0.0",
+  "description": "Beginner-friendly Node.js Express microservices reservation system using JSON files as databases.",
+  "main": "api.js",
+  "scripts": {
+    "gateway": "node api.js",
+    "start:user": "node services/user-service/server.js",
+    "start:availability": "node services/availability-service/server.js",
+    "start:reservation": "node services/reservation-service/server.js",
+    "start:payment": "node services/payment-service/server.js",
+    "dev:gateway": "nodemon api.js",
+    "dev:user": "nodemon services/user-service/server.js",
+    "dev:availability": "nodemon services/availability-service/server.js",
+    "dev:reservation": "nodemon services/reservation-service/server.js",
+    "dev:payment": "nodemon services/payment-service/server.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "microservices",
+    "reservation",
+    "json-database"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemon": "^3.1.9"
+  }
+}
