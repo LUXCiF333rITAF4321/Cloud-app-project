@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "reservationId": 1,
+    "userId": 1,
+    "montant": 480,
+    "statut": "paye",
+    "date": "2025-05-10"
+  },
+  {
+    "id": 2,
+    "reservationId": 2,
+    "userId": 3,
+    "montant": 160,
+    "statut": "paye",
+    "date": "2026-05-14"
+  },
+  {
+    "id": 3,
+    "reservationId": 3,
+    "userId": 3,
+    "montant": 120,
+    "statut": "paye",
+    "date": "2026-05-14"
+  }
+]

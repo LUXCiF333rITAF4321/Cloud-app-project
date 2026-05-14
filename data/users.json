@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "email": "alice@email.com",
+    "password": "$2a$10$N9qo8uLOickgx2ZMRZoMyeQi8Ke..."
+  },
+  {
+    "id": 2,
+    "email": "bob@email.com",
+    "password": "$2a$10$xyz789abc123..."
+  },
+  {
+    "id": 3,
+    "email": "yasmine@gmail.com",
+    "password": "$2a$10$fjG7UXx6N4HmJOTIMHKte.0XpUSLsPx57zKV952WVkO1qf7EfsU.u"
+  },
+  {
+    "id": 4,
+    "email": "test@email.com",
+    "password": "$2a$10$xBZFNoVqgYP17d/kFOdP2esmMvx2gMltAtl0lK3Oi6xD997iD2AA."
+  }
+]

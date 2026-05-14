@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Microservices - Reservation de chambres</title>
+    <style>
+        /* Style minimaliste noir et blanc */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: white;
+            padding: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .container { background: white; border: 2px solid black; padding: 30px; }
+
+        h1 {
+            color: black; text-align: center; margin-bottom: 10px;
+            font-size: 24px; border-bottom: 2px solid black; padding-bottom: 10px;
+        }
+
+        .subtitle { text-align: center; color: black; margin-bottom: 20px; font-size: 14px; }
+
+        /* Indicateurs des 4 microservices */
+        .services-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .service-box {
+            border: 2px solid black;
+            padding: 8px;
+            font-size: 11px;
+        }
+        .service-box strong { display: block; margin-bottom: 4px; font-size: 12px; }
+
+        .tabs { display: flex; gap: 0; margin-bottom: 30px; border: 2px solid black; }
+        .tab {
+            flex: 1; padding: 10px 6px; border: none; background: white;
+            cursor: pointer; font-size: 13px; font-weight: bold; border-right: 1px solid black;
+        }
+        .tab:last-child { border-right: none; }
+        .tab.active { background: black; color: white; }
+        .tab:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="text"],
+        input[type="date"],
+        select {
+            width: 100%; padding: 10px; border: 2px solid black; font-size: 16px;
+        }
+
+        button {
+            width: 100%; padding: 12px; border: 2px solid black;
+            font-size: 16px; font-weight: bold; cursor: pointer; background: white; color: black;
+        }
+        button:hover { background: black; color: white; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .message { padding: 15px; margin-bottom: 20px; font-size: 14px; display: none; border: 2px solid black; }
+        .message.show { display: block; }
+
+        .token-display {
+            background: white; border: 2px solid black; padding: 15px; margin: 20px 0;
+            word-break: break-all; font-family: 'Courier New', monospace; font-size: 11px;
+        }
+
+        /* Liste des chambres */
+        .chambre-item {
+            border: 2px solid black; padding: 15px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .chambre-info { flex: 1; }
+        .chambre-info strong { font-size: 16px; }
+        .chambre-info span { font-size: 13px; display: block; margin-top: 4px; }
+        .badge {
+            padding: 4px 10px; font-size: 12px; font-weight: bold;
+            border: 2px solid black; margin-right: 10px;
+        }
+        .badge.disponible { background: white; }
+        .badge.indisponible { background: black; color: white; }
+
+        /* Liste des reservations */
+        .reservation-item {
+            border: 2px solid black; padding: 15px; margin-bottom: 10px;
+        }
+        .reservation-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+        }
+        .reservation-details { font-size: 13px; }
+        .reservation-details span { display: block; margin-top: 3px; }
+        .btn-small { padding: 8px 14px; font-size: 13px; width: auto; }
+
+        /* Liste des paiements */
+        .paiement-item {
+            border: 2px solid black; padding: 15px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .paiement-info { flex: 1; font-size: 14px; }
+        .paiement-montant { font-size: 20px; font-weight: bold; }
+
+        .info-box {
+            background: white; border: 2px solid black; padding: 15px; margin-top: 20px; font-size: 13px;
+        }
+        .info-box strong { text-decoration: underline; }
+
+        .separator { border-top: 2px solid black; margin: 20px 0; }
+
+        select option { font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1>Hotel Microservices</h1>
+    <p class="subtitle">4 services independants qui tournent en parallele</p>
+
+    <!-- Indicateurs des 4 microservices -->
+    <div class="services-grid">
+        <div class="service-box">
+            <strong>USER SERVICE - Port 3001</strong>
+            POST /auth/register<br>
+            POST /auth/login
+        </div>
+        <div class="service-box">
+            <strong>AVAILABILITY SERVICE - Port 3002</strong>
+            GET /chambres<br>
+            PATCH /chambres/:id/statut
+        </div>
+        <div class="service-box">
+            <strong>RESERVATION SERVICE - Port 3003</strong>
+            GET / POST /reservations<br>
+            DELETE /reservations/:id
+        </div>
+        <div class="service-box">
+            <strong>PAYMENT SERVICE - Port 3004</strong>
+            GET /paiements<br>
+            POST /paiements
+        </div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <!-- Onglets -->
+    <div class="tabs">
+        <button class="tab active"   onclick="showSection('auth', this)">CONNEXION</button>
+        <button class="tab" id="tab-chambres"     onclick="showSection('chambres', this)"     disabled>CHAMBRES</button>
+        <button class="tab" id="tab-reservations" onclick="showSection('reservations', this)" disabled>RESERVATIONS</button>
+        <button class="tab" id="tab-paiements"    onclick="showSection('paiements', this)"    disabled>PAIEMENTS</button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 1 : AUTHENTIFICATION                                     -->
+    <!-- ================================================================ -->
+    <div id="auth" class="section active">
+        <div class="form-group">
+            <label for="email">Email :</label>
+            <input type="email" id="email" placeholder="alice@email.com" />
+        </div>
+        <div class="form-group">
+            <label for="password">Mot de passe :</label>
+            <input type="password" id="password" placeholder="password123" />
+        </div>
+        <button onclick="login()">SE CONNECTER</button>
+        <button style="margin-top:10px;" onclick="register()">CREER UN COMPTE</button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 2 : CHAMBRES                                             -->
+    <!-- ================================================================ -->
+    <div id="chambres" class="section">
+
+        <!-- Affiche le token JWT recu (pour l apprentissage) -->
+        <div class="token-display" id="tokenDisplay"></div>
+
+        <button onclick="loadChambres()">ACTUALISER LES CHAMBRES</button>
+        <br><br>
+        <button onclick="loadChambresDisponibles()">VOIR SEULEMENT LES DISPONIBLES</button>
+
+        <!-- Liste des chambres chargee depuis Availability Service -->
+        <div id="chambreList" style="margin-top: 20px;"></div>
+
+        <div class="separator"></div>
+        <button onclick="logout()">SE DECONNECTER</button>
+
+        <div class="info-box">
+            <strong>Ce qui se passe en coulisses :</strong><br>
+            - Le token JWT est envoye dans le header Authorization<br>
+            - Availability Service filtre par ?disponible=true si demande<br>
+            - Cliquez "Reserver" pour aller dans l onglet Reservations
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 3 : RESERVATIONS                                         -->
+    <!-- ================================================================ -->
+    <div id="reservations" class="section">
+
+        <div class="form-group">
+            <label for="chambreSelect">Choisir une chambre disponible :</label>
+            <select id="chambreSelect">
+                <option value="">-- Selectionnez une chambre --</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="dateArrivee">Date d arrivee :</label>
+            <input type="date" id="dateArrivee" />
+        </div>
+        <div class="form-group">
+            <label for="dateDepart">Date de depart :</label>
+            <input type="date" id="dateDepart" />
+        </div>
+        <button onclick="createReservation()">CREER LA RESERVATION</button>
+
+        <div class="separator"></div>
+
+        <h3 style="margin-bottom: 15px;">Mes reservations</h3>
+        <!-- Liste des reservations chargee depuis Reservation Service -->
+        <div id="reservationList"></div>
+
+        <div class="separator"></div>
+        <button onclick="logout()">SE DECONNECTER</button>
+
+        <div class="info-box">
+            <strong>Ce qui se passe en coulisses :</strong><br>
+            - Reservation Service appelle Availability Service pour verifier la chambre<br>
+            - Si disponible → chambre bloquee + reservation creee<br>
+            - Annuler une reservation → chambre redevient disponible
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 4 : PAIEMENTS                                            -->
+    <!-- ================================================================ -->
+    <div id="paiements" class="section">
+
+        <div class="form-group">
+            <label for="reservationSelect">Choisir une reservation a payer :</label>
+            <select id="reservationSelect">
+                <option value="">-- Selectionnez une reservation --</option>
+            </select>
+        </div>
+        <button onclick="createPaiement()">PAYER CETTE RESERVATION</button>
+
+        <div class="separator"></div>
+
+        <h3 style="margin-bottom: 15px;">Mes paiements</h3>
+        <!-- Liste des paiements chargee depuis Payment Service -->
+        <div id="paiementList"></div>
+
+        <div class="separator"></div>
+        <button onclick="logout()">SE DECONNECTER</button>
+
+        <div class="info-box">
+            <strong>Ce qui se passe en coulisses :</strong><br>
+            - Payment Service appelle Reservation Service pour verifier la reservation<br>
+            - Payment Service appelle Availability Service pour recuperer le prix<br>
+            - Montant = prix par nuit x nombre de nuits (calcule automatiquement)
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Variables globales : token et userId stockes en memoire (JavaScript)
+    let token  = null;
+    let userId = null;
+
+    // ===================================================================
+    // MICROSERVICES : 4 URL differentes car 4 serveurs differents !
+    // L interface appelle directement chaque service sur son propre port.
+    // ===================================================================
+    const USER_URL         = 'http://localhost:3001';  // User Service
+    const AVAILABILITY_URL = 'http://localhost:3002';  // Availability Service
+    const RESERVATION_URL  = 'http://localhost:3003';  // Reservation Service
+    const PAYMENT_URL      = 'http://localhost:3004';  // Payment Service
+
+    // Afficher un message dans la barre de notification
+    function showMessage(text, type) {
+        const div = document.getElementById('message');
+        div.textContent = text;
+        div.className = `message ${type} show`;
+        setTimeout(() => div.classList.remove('show'), 5000);
+    }
+
+    // Changer d onglet
+    function showSection(section, tabEl) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(section).classList.add('active');
+        if (tabEl) tabEl.classList.add('active');
+    }
+
+    // Activer les onglets apres connexion
+    function enableTabs() {
+        document.getElementById('tab-chambres').disabled     = false;
+        document.getElementById('tab-reservations').disabled = false;
+        document.getElementById('tab-paiements').disabled    = false;
+    }
+
+    // Desactiver les onglets apres deconnexion
+    function disableTabs() {
+        document.getElementById('tab-chambres').disabled     = true;
+        document.getElementById('tab-reservations').disabled = true;
+        document.getElementById('tab-paiements').disabled    = true;
+    }
+
+    // -------------------------------------------------------------------
+    // INSCRIPTION : POST http://localhost:3001/auth/register
+    // -------------------------------------------------------------------
+    async function register() {
+        const email    = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        if (!email || !password) {
+            showMessage('[ERREUR] Veuillez remplir tous les champs', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${USER_URL}/auth/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showMessage('[SUCCES] ' + data.message + ' ! Vous pouvez vous connecter.', 'success');
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de contacter le serveur. User Service est-il demarre ?', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // CONNEXION : POST http://localhost:3001/auth/login
+    // → Recoit un token JWT que l on stocke dans la variable 'token'
+    // -------------------------------------------------------------------
+    async function login() {
+        const email    = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        if (!email || !password) {
+            showMessage('[ERREUR] Veuillez remplir tous les champs', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${USER_URL}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // Stocker le token et le userId dans les variables globales
+                token  = data.token;
+                userId = data.userId;
+
+                // Afficher le token pour l apprentissage
+                document.getElementById('tokenDisplay').innerHTML = `
+                    <strong>Votre Token JWT :</strong><br>
+                    ${token.substring(0, 60)}...<br>
+                    <small>Ce token prouve votre identite pour les 24 prochaines heures</small>
+                `;
+
+                // Activer et afficher l onglet Chambres
+                enableTabs();
+                showSection('chambres', document.getElementById('tab-chambres'));
+                showMessage('[SUCCES] ' + data.message + ' ! Bienvenue !', 'success');
+                loadChambres();
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de contacter le serveur.', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // CHARGER LES CHAMBRES : GET http://localhost:3002/chambres
+    // → Envoie le token dans le header Authorization
+    // -------------------------------------------------------------------
+    async function loadChambres() {
+        try {
+            const response = await fetch(`${AVAILABILITY_URL}/chambres`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                displayChambres(data.chambres);
+                populateChambreSelect(data.chambres.filter(c => c.disponible));
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de charger les chambres.', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // CHARGER SEULEMENT LES CHAMBRES DISPONIBLES
+    // GET http://localhost:3002/chambres?disponible=true
+    // -------------------------------------------------------------------
+    async function loadChambresDisponibles() {
+        try {
+            const response = await fetch(`${AVAILABILITY_URL}/chambres?disponible=true`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                displayChambres(data.chambres);
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de charger les chambres.', 'error');
+        }
+    }
+
+    // Afficher les chambres dans la liste HTML
+    function displayChambres(chambres) {
+        const list = document.getElementById('chambreList');
+
+        if (chambres.length === 0) {
+            list.innerHTML = '<p style="text-align:center;padding:20px;font-style:italic;">Aucune chambre trouvee.</p>';
+            return;
+        }
+
+        list.innerHTML = chambres.map(c => `
+            <div class="chambre-item">
+                <div class="chambre-info">
+                    <strong>Chambre ${c.numero} — ${c.type}</strong>
+                    <span>${c.prix} € / nuit</span>
+                </div>
+                <span class="badge ${c.disponible ? 'disponible' : 'indisponible'}">
+                    ${c.disponible ? 'DISPONIBLE' : 'OCCUPEE'}
+                </span>
+            </div>
+        `).join('');
+    }
+
+    // Remplir le select des chambres disponibles dans l onglet Reservations
+    function populateChambreSelect(chambres) {
+        const select = document.getElementById('chambreSelect');
+        select.innerHTML = '<option value="">-- Selectionnez une chambre --</option>';
+        chambres.forEach(c => {
+            select.innerHTML += `<option value="${c.id}">
+                Chambre ${c.numero} — ${c.type} — ${c.prix}€/nuit
+            </option>`;
+        });
+    }
+
+    // -------------------------------------------------------------------
+    // CREER UNE RESERVATION : POST http://localhost:3003/reservations
+    // -------------------------------------------------------------------
+    async function createReservation() {
+        const chambreId   = document.getElementById('chambreSelect').value;
+        const dateArrivee = document.getElementById('dateArrivee').value;
+        const dateDepart  = document.getElementById('dateDepart').value;
+
+        if (!chambreId || !dateArrivee || !dateDepart) {
+            showMessage('[ERREUR] Veuillez remplir tous les champs', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${RESERVATION_URL}/reservations`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    chambreId: parseInt(chambreId),
+                    dateArrivee,
+                    dateDepart
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showMessage('[SUCCES] ' + data.message, 'success');
+                // Reinitialiser le formulaire
+                document.getElementById('chambreSelect').value = '';
+                document.getElementById('dateArrivee').value   = '';
+                document.getElementById('dateDepart').value    = '';
+                // Recharger la liste des reservations et des chambres
+                loadReservations();
+                loadChambres();
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Erreur lors de la creation.', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // CHARGER LES RESERVATIONS : GET http://localhost:3003/reservations
+    // -------------------------------------------------------------------
+    async function loadReservations() {
+        try {
+            const response = await fetch(`${RESERVATION_URL}/reservations`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                displayReservations(data.reservations);
+                populateReservationSelect(data.reservations);
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de charger les reservations.', 'error');
+        }
+    }
+
+    // Afficher les reservations dans la liste HTML
+    function displayReservations(reservations) {
+        const list = document.getElementById('reservationList');
+
+        if (reservations.length === 0) {
+            list.innerHTML = '<p style="text-align:center;padding:20px;font-style:italic;">Aucune reservation. Creez-en une !</p>';
+            return;
+        }
+
+        list.innerHTML = reservations.map(r => `
+            <div class="reservation-item">
+                <div class="reservation-header">
+                    <strong>Reservation #${r.id} — Chambre ${r.chambreId}</strong>
+                    <button class="btn-small" onclick="deleteReservation(${r.id})">ANNULER</button>
+                </div>
+                <div class="reservation-details">
+                    <span>Arrivee : ${r.dateArrivee}</span>
+                    <span>Depart : ${r.dateDepart}</span>
+                    <span>Statut : ${r.statut.toUpperCase()}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Remplir le select des reservations dans l onglet Paiements
+    function populateReservationSelect(reservations) {
+        const select = document.getElementById('reservationSelect');
+        select.innerHTML = '<option value="">-- Selectionnez une reservation --</option>';
+        reservations.forEach(r => {
+            select.innerHTML += `<option value="${r.id}">
+                Reservation #${r.id} — Chambre ${r.chambreId} (${r.dateArrivee} → ${r.dateDepart})
+            </option>`;
+        });
+    }
+
+    // -------------------------------------------------------------------
+    // ANNULER UNE RESERVATION : DELETE http://localhost:3003/reservations/:id
+    // -------------------------------------------------------------------
+    async function deleteReservation(id) {
+        if (!confirm('Confirmer l annulation de cette reservation ?')) return;
+
+        try {
+            const response = await fetch(`${RESERVATION_URL}/reservations/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showMessage('[SUCCES] ' + data.message, 'success');
+                loadReservations();
+                loadChambres();  // La chambre redevient disponible
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Erreur lors de l annulation.', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // CHARGER LES PAIEMENTS : GET http://localhost:3004/paiements
+    // -------------------------------------------------------------------
+    async function loadPaiements() {
+        try {
+            const response = await fetch(`${PAYMENT_URL}/paiements`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                displayPaiements(data.paiements);
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Impossible de charger les paiements.', 'error');
+        }
+    }
+
+    // Afficher les paiements dans la liste HTML
+    function displayPaiements(paiements) {
+        const list = document.getElementById('paiementList');
+
+        if (paiements.length === 0) {
+            list.innerHTML = '<p style="text-align:center;padding:20px;font-style:italic;">Aucun paiement. Payez une reservation !</p>';
+            return;
+        }
+
+        list.innerHTML = paiements.map(p => `
+            <div class="paiement-item">
+                <div class="paiement-info">
+                    <strong>Paiement #${p.id}</strong><br>
+                    Reservation #${p.reservationId} — ${p.date}<br>
+                    Statut : ${p.statut.toUpperCase()}
+                </div>
+                <div class="paiement-montant">${p.montant} €</div>
+            </div>
+        `).join('');
+    }
+
+    // -------------------------------------------------------------------
+    // PAYER UNE RESERVATION : POST http://localhost:3004/paiements
+    // -------------------------------------------------------------------
+    async function createPaiement() {
+        const reservationId = document.getElementById('reservationSelect').value;
+
+        if (!reservationId) {
+            showMessage('[ERREUR] Veuillez selectionner une reservation', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${PAYMENT_URL}/paiements`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ reservationId: parseInt(reservationId) })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showMessage(
+                    `[SUCCES] ${data.message} — Montant : ${data.paiement.montant} €`,
+                    'success'
+                );
+                document.getElementById('reservationSelect').value = '';
+                loadPaiements();
+            } else {
+                showMessage('[ERREUR] ' + data.error, 'error');
+            }
+        } catch (error) {
+            showMessage('[ERREUR] Erreur lors du paiement.', 'error');
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // DECONNEXION : efface le token de la memoire
+    // -------------------------------------------------------------------
+    function logout() {
+        token  = null;
+        userId = null;
+
+        disableTabs();
+        showSection('auth', document.querySelector('.tab'));
+        document.querySelector('.tab').classList.add('active');
+
+        showMessage('[INFO] Vous etes deconnecte', 'info');
+        document.getElementById('email').value    = '';
+        document.getElementById('password').value = '';
+
+        // Vider les listes
+        document.getElementById('chambreList').innerHTML      = '';
+        document.getElementById('reservationList').innerHTML  = '';
+        document.getElementById('paiementList').innerHTML     = '';
+    }
+
+    // Charger les donnees quand on change d onglet
+    document.getElementById('tab-reservations').addEventListener('click', () => {
+        loadReservations();
+    });
+    document.getElementById('tab-paiements').addEventListener('click', () => {
+        loadPaiements();
+        loadReservations();  // Pour remplir le select des reservations
+    });
+</script>
+</body>
+</html>
