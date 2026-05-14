@@ -209,11 +209,11 @@
       display: inline-block; padding: 3px 10px; border-radius: 20px;
       font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em;
     }
-    .badge-available { background: rgba(76,255,158,0.15); color: var(--success); border: 1px solid rgba(76,255,158,0.3); }
-    .badge-unavailable { background: rgba(255,92,122,0.15); color: var(--error); border: 1px solid rgba(255,92,122,0.3); }
-    .badge-success { background: rgba(76,255,158,0.15); color: var(--success); }
-    .badge-failed { background: rgba(255,92,122,0.15); color: var(--error); }
-    .badge-confirmed { background: rgba(124,106,255,0.15); color: var(--accent); }
+    .badge-available   { background: rgba(76,255,158,0.15); color: var(--success); border: 1px solid rgba(76,255,158,0.3); }
+    .badge-unavailable { background: rgba(255,92,122,0.15); color: var(--error);   border: 1px solid rgba(255,92,122,0.3); }
+    .badge-success     { background: rgba(76,255,158,0.15); color: var(--success); }
+    .badge-failed      { background: rgba(255,92,122,0.15); color: var(--error);   }
+    .badge-confirmed   { background: rgba(124,106,255,0.15); color: var(--accent); }
     .item-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
     .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
@@ -255,13 +255,10 @@
     }
     .auth-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 
-    /* FIX 1: token box always hidden */
+    /* Token toujours cache - le token JWT est stocke en memoire mais jamais affiche */
     .token-box { display: none !important; }
 
-    .card-details { display: none; margin-top: 12px; }
-    .card-details.visible { display: block; }
-
-    /* FIX 4: card form hidden by default, shown via JS */
+    /* Formulaire carte bancaire - cache par defaut, affiche via toggleCardForm() */
     .card-details {
       background: var(--surface2);
       border: 1px solid var(--border);
@@ -278,9 +275,7 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 1rem;
     }
-    .section-title {
-      font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;
-    }
+    .section-title { font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; }
 
     .spinner {
       width: 18px; height: 18px;
@@ -303,6 +298,10 @@
 
 <div id="toast-container"></div>
 
+<!-- ================================================
+     NAVBAR
+     Affiche le statut de connexion et le bouton logout
+     ================================================ -->
 <nav>
   <div class="logo">&#11041; ReserveIt</div>
   <div class="nav-status">
@@ -313,21 +312,28 @@
 </nav>
 
 <main>
+
+  <!-- Onglets de navigation -->
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('auth')" id="tab-auth"><span class="tab-icon">&#128274;</span>Auth</button>
-    <button class="tab" onclick="switchTab('availability')" id="tab-availability"><span class="tab-icon">&#128197;</span>Availability</button>
-    <button class="tab" onclick="switchTab('reservations')" id="tab-reservations"><span class="tab-icon">&#128203;</span>Reservations</button>
-    <button class="tab" onclick="switchTab('payments')" id="tab-payments"><span class="tab-icon">&#128179;</span>Payments</button>
+    <button class="tab active" onclick="switchTab('auth')"          id="tab-auth">         <span class="tab-icon">&#128274;</span>Auth</button>
+    <button class="tab"        onclick="switchTab('availability')"  id="tab-availability"> <span class="tab-icon">&#128197;</span>Availability</button>
+    <button class="tab"        onclick="switchTab('reservations')"  id="tab-reservations"> <span class="tab-icon">&#128203;</span>Reservations</button>
+    <button class="tab"        onclick="switchTab('payments')"      id="tab-payments">     <span class="tab-icon">&#128179;</span>Payments</button>
   </div>
 
-  <!-- AUTH PANEL -->
+  <!-- ================================================
+       PANEL AUTH
+       Gere la connexion et l inscription
+       ================================================ -->
   <div class="panel active" id="panel-auth">
     <div class="auth-toggle">
-      <button class="auth-btn active" id="auth-login-btn" onclick="showAuthForm('login')">Login</button>
-      <button class="auth-btn" id="auth-register-btn" onclick="showAuthForm('register')">Register</button>
+      <button class="auth-btn active" id="auth-login-btn"    onclick="showAuthForm('login')">Login</button>
+      <button class="auth-btn"        id="auth-register-btn" onclick="showAuthForm('register')">Register</button>
     </div>
 
     <div class="card" style="max-width: 480px;">
+
+      <!-- Formulaire de connexion -->
       <div id="form-login">
         <div class="card-title">Sign In</div>
         <div class="form-group">
@@ -339,10 +345,11 @@
           <input type="password" id="login-password" placeholder="minimum 6 characters" />
         </div>
         <button class="btn btn-primary" onclick="login()">Login &rarr;</button>
-        <!-- FIX 1: token-box is always hidden via CSS -->
+        <!-- Token cache intentionnellement - stocke dans localStorage mais jamais affiche -->
         <div class="token-box" id="token-display"></div>
       </div>
 
+      <!-- Formulaire d inscription -->
       <div id="form-register" style="display:none;">
         <div class="card-title">Create Account</div>
         <div class="form-group">
@@ -359,10 +366,14 @@
         </div>
         <button class="btn btn-primary" onclick="register()">Register &rarr;</button>
       </div>
+
     </div>
   </div>
 
-  <!-- AVAILABILITY PANEL -->
+  <!-- ================================================
+       PANEL AVAILABILITY
+       Ajouter et afficher les creneaux disponibles
+       ================================================ -->
   <div class="panel" id="panel-availability">
     <div class="card">
       <div class="card-title">Add Availability Slot</div>
@@ -409,7 +420,10 @@
     </div>
   </div>
 
-  <!-- RESERVATIONS PANEL -->
+  <!-- ================================================
+       PANEL RESERVATIONS
+       Creer et afficher les reservations
+       ================================================ -->
   <div class="panel" id="panel-reservations">
     <div class="card">
       <div class="card-title">Make a Reservation</div>
@@ -433,7 +447,10 @@
     </div>
   </div>
 
-  <!-- PAYMENTS PANEL -->
+  <!-- ================================================
+       PANEL PAYMENTS
+       Traiter et afficher les paiements
+       ================================================ -->
   <div class="panel" id="panel-payments">
     <div class="card">
       <div class="card-title">Process a Payment</div>
@@ -450,12 +467,12 @@
       <div class="form-row">
         <div class="form-group">
           <label>AMOUNT ($) — locked to reservation price</label>
-          <!-- FIX 5: readonly, price is auto-filled and cannot be changed -->
+          <!-- Champ en lecture seule : prix recupere automatiquement depuis la reservation -->
           <input type="number" id="pay-amount" placeholder="Auto-filled from reservation" readonly />
         </div>
         <div class="form-group">
           <label>PAYMENT METHOD</label>
-          <!-- FIX 4: toggleCardForm() called on change -->
+          <!-- onchange appelle toggleCardForm() pour afficher/cacher le formulaire carte -->
           <select id="pay-method" onchange="toggleCardForm()">
             <option value="credit_card">Credit Card</option>
             <option value="debit_card">Debit Card</option>
@@ -463,7 +480,7 @@
         </div>
       </div>
 
-      <!-- FIX 4: card details form, shown only for credit/debit card -->
+      <!-- Formulaire carte bancaire - visible uniquement pour credit_card et debit_card -->
       <div class="card-details" id="card-details">
         <div class="form-group">
           <label>CARD NUMBER</label>
@@ -500,12 +517,20 @@
       <div class="empty"><div class="empty-icon">&#128179;</div>Loading...</div>
     </div>
   </div>
+
 </main>
 
 <script>
-  const API = '';
+  // ================================================
+  // VARIABLES GLOBALES
+  // token et currentUser stockes dans localStorage
+  // pour survivre au rechargement de la page
+  // ================================================
+  const API = '';  // Gateway sur le meme origine (port 3000)
   let token = localStorage.getItem('token') || null;
   let currentUser = null;
+
+  // Lecture securisee du localStorage (evite un crash si la valeur est corrompue)
   try {
     const userStr = localStorage.getItem('user');
     if (userStr && userStr !== 'undefined' && userStr !== 'null') {
@@ -516,15 +541,22 @@
     currentUser = null;
   }
 
+  // ================================================
+  // INITIALISATION
+  // Lance au chargement de la page
+  // ================================================
   window.onload = () => {
     updateNavUser();
     checkGateway();
     loadAvailability();
     loadReservations();
     loadPayments();
-    toggleCardForm(); // show card form on load since credit_card is default
+    toggleCardForm();  // Affiche le formulaire carte (credit_card est selectionne par defaut)
   };
 
+  // ---- FONCTIONS UTILITAIRES ----
+
+  // Verifie si le gateway est en ligne et met le point vert
   async function checkGateway() {
     try {
       const r = await fetch(`${API}/api/health`);
@@ -534,10 +566,13 @@
     }
   }
 
+  // Extrait le message d erreur depuis la reponse du serveur
   function getError(data, fallback) {
     return data?.error || data?.message || fallback;
   }
 
+  // Affiche une notification temporaire en haut a droite
+  // type : 'success' | 'error' | 'info'
   function toast(msg, type = 'info') {
     const el = document.createElement('div');
     el.className = `toast ${type}`;
@@ -547,72 +582,29 @@
     setTimeout(() => el.remove(), 3200);
   }
 
+  // ================================================
+  // NAVIGATION
+  // ================================================
+
+  // Changer d onglet (Auth / Availability / Reservations / Payments)
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  // Changer entre Login et Register dans le panel Auth
   function showAuthForm(form) {
-    document.getElementById('form-login').style.display = form === 'login' ? 'block' : 'none';
+    document.getElementById('form-login').style.display    = form === 'login'    ? 'block' : 'none';
     document.getElementById('form-register').style.display = form === 'register' ? 'block' : 'none';
-    document.getElementById('auth-login-btn').classList.toggle('active', form === 'login');
+    document.getElementById('auth-login-btn').classList.toggle('active',    form === 'login');
     document.getElementById('auth-register-btn').classList.toggle('active', form === 'register');
   }
 
-  async function register() {
-    const name = document.getElementById('reg-name').value.trim();
-    const email = document.getElementById('reg-email').value.trim();
-    const password = document.getElementById('reg-password').value;
-    if (!name || !email || !password) return toast('All fields are required.', 'error');
-
-    try {
-      const r = await fetch(`${API}/api/users/register`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast(getError(d, 'Registration failed.'), 'error');
-      toast('Account created. Please log in.', 'success');
-      document.getElementById('reg-name').value = '';
-      document.getElementById('reg-email').value = '';
-      document.getElementById('reg-password').value = '';
-      showAuthForm('login');
-    } catch (error) {
-      toast('Could not reach server. Make sure all services are running.', 'error');
-    }
-  }
-
-  async function login() {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
-    if (!email || !password) return toast('Email and password are required.', 'error');
-
-    try {
-      const r = await fetch(`${API}/api/users/login`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast(getError(d, 'Login failed.'), 'error');
-
-      token = d.token;
-      currentUser = d.user;
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(currentUser));
-      updateNavUser();
-      toast(`Welcome back, ${d.user.name}!`, 'success');
-    } catch (error) {
-      toast('Could not reach server. Make sure all services are running.', 'error');
-    }
-  }
-
-  // LOGOUT button
-  function logout() {
-    token = null;
-    currentUser = null;
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    updateNavUser();
-    toast('Logged out.', 'info');
-  }
-
+  // Met a jour la navbar : affiche le nom de l utilisateur et le bouton logout
   function updateNavUser() {
-    const userText = document.getElementById('nav-user');
+    const userText     = document.getElementById('nav-user');
     const logoutButton = document.getElementById('btn-logout');
     if (currentUser) {
       userText.innerHTML = `Logged in as <span>${currentUser.name}</span>`;
@@ -623,78 +615,140 @@
     }
   }
 
-  function switchTab(name) {
-    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    document.getElementById('panel-' + name).classList.add('active');
+  // ================================================
+  // AUTHENTIFICATION
+  // POST /api/users/register
+  // POST /api/users/login
+  // ================================================
+
+  // INSCRIPTION : POST /api/users/register
+  async function register() {
+    const name     = document.getElementById('reg-name').value.trim();
+    const email    = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) return toast('All fields are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/users/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(getError(d, 'Registration failed.'), 'error');
+
+      toast('Account created. Please log in.', 'success');
+      // Vider les champs apres inscription reussie
+      document.getElementById('reg-name').value     = '';
+      document.getElementById('reg-email').value    = '';
+      document.getElementById('reg-password').value = '';
+      showAuthForm('login');
+    } catch (error) {
+      toast('Could not reach server. Make sure all services are running.', 'error');
+    }
   }
 
-  // FIX 4: show card details form only for credit_card or debit_card
-  function toggleCardForm() {
-    const method = document.getElementById('pay-method').value;
-    const form = document.getElementById('card-details');
-    form.classList.toggle('visible', method === 'credit_card' || method === 'debit_card');
+  // CONNEXION : POST /api/users/login
+  // Recoit un token JWT stocke dans localStorage
+  async function login() {
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) return toast('Email and password are required.', 'error');
+
+    try {
+      const r = await fetch(`${API}/api/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(getError(d, 'Login failed.'), 'error');
+
+      // Stocker le token et l utilisateur dans localStorage
+      token       = d.token;
+      currentUser = d.user;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(currentUser));
+
+      updateNavUser();
+      toast(`Welcome back, ${d.user.name}!`, 'success');
+    } catch (error) {
+      toast('Could not reach server. Make sure all services are running.', 'error');
+    }
   }
 
-  function formatExpiry(input) {
-    let v = input.value.replace(/[^0-9]/g, '');
-    if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2, 4);
-    input.value = v;
+  // DECONNEXION : efface le token et l utilisateur du localStorage
+  function logout() {
+    token       = null;
+    currentUser = null;
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    updateNavUser();
+    toast('Logged out.', 'info');
   }
 
+  // ================================================
+  // AVAILABILITY
+  // GET  /api/availability
+  // POST /api/availability
+  // DELETE /api/availability/:id
+  // ================================================
+
+  // Charger et afficher tous les creneaux disponibles
   async function loadAvailability() {
     try {
-      const r = await fetch(`${API}/api/availability`);
+      const r     = await fetch(`${API}/api/availability`);
       const items = await r.json();
-      const list = document.getElementById('availability-list');
+      const list  = document.getElementById('availability-list');
+
       if (!items.length) {
         list.innerHTML = '<div class="empty"><div class="empty-icon">&#128197;</div>No slots yet. Add one above.</div>';
         return;
       }
-      list.innerHTML = items.map(item => {
-        const name = item.name || item.itemName;
-        return `
-          <div class="item-card">
-            <div class="item-name">${name}</div>
-            <div class="item-meta">Date: ${item.date} at ${item.time}</div>
-            <div class="item-meta">Capacity: ${item.capacity || 1}</div>
-            <div class="item-meta">${item.description || ''}</div>
-            <div class="item-meta" style="font-size:0.72rem;color:var(--accent);font-family:monospace">ID: ${item.id}</div>
-            <div class="item-price">$${item.price || 0}</div>
-            <span class="badge ${item.isAvailable ? 'badge-available' : 'badge-unavailable'}">
-              ${item.isAvailable ? 'Available' : 'Booked'}
-            </span>
-            <div class="item-actions">
-              <button class="btn btn-secondary btn-sm" onclick="useAvailability('${item.id}')">Use ID</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteAvailability('${item.id}')">Delete</button>
-            </div>
+
+      list.innerHTML = items.map(item => `
+        <div class="item-card">
+          <div class="item-name">${item.name || item.itemName}</div>
+          <div class="item-meta">Date: ${item.date} at ${item.time}</div>
+          <div class="item-meta">Capacity: ${item.capacity || 1}</div>
+          <div class="item-meta">${item.description || ''}</div>
+          <div class="item-meta" style="font-size:0.72rem;color:var(--accent);font-family:monospace">ID: ${item.id}</div>
+          <div class="item-price">$${item.price || 0}</div>
+          <span class="badge ${item.isAvailable ? 'badge-available' : 'badge-unavailable'}">
+            ${item.isAvailable ? 'Available' : 'Booked'}
+          </span>
+          <div class="item-actions">
+            <button class="btn btn-secondary btn-sm" onclick="useAvailability('${item.id}')">Use ID</button>
+            <button class="btn btn-danger btn-sm"    onclick="deleteAvailability('${item.id}')">Delete</button>
           </div>
-        `;
-      }).join('');
+        </div>
+      `).join('');
     } catch (error) {
       toast('Could not load availability.', 'error');
     }
   }
 
+  // Copie l ID du creneau dans le formulaire de reservation
   function useAvailability(id) {
     document.getElementById('res-avail-id').value = id;
     switchTab('reservations');
     toast('Availability ID copied to reservation form.', 'success');
   }
 
+  // Ajouter un nouveau creneau : POST /api/availability
   async function addAvailability() {
-    const name = document.getElementById('av-name').value.trim();
+    const name        = document.getElementById('av-name').value.trim();
     const description = document.getElementById('av-desc').value.trim();
-    const date = document.getElementById('av-date').value;
-    const time = document.getElementById('av-time').value;
-    const capacity = document.getElementById('av-capacity').value;
-    const price = document.getElementById('av-price').value;
+    const date        = document.getElementById('av-date').value;
+    const time        = document.getElementById('av-time').value;
+    const capacity    = document.getElementById('av-capacity').value;
+    const price       = document.getElementById('av-price').value;
     if (!name || !date || !time) return toast('Name, date, and time are required.', 'error');
 
     try {
       const r = await fetch(`${API}/api/availability`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, description, date, time, capacity: Number(capacity) || 1, price: Number(price) || 0 })
       });
       const d = await r.json();
@@ -706,6 +760,7 @@
     }
   }
 
+  // Supprimer un creneau : DELETE /api/availability/:id
   async function deleteAvailability(id) {
     if (!confirm('Delete this availability slot?')) return;
     try {
@@ -719,31 +774,46 @@
     }
   }
 
+  // ================================================
+  // RESERVATIONS
+  // GET    /api/reservations
+  // POST   /api/reservations
+  // DELETE /api/reservations/:id
+  // ================================================
+
+  // Charger et afficher toutes les reservations
   async function loadReservations() {
     try {
-      const r = await fetch(`${API}/api/reservations`);
+      const r     = await fetch(`${API}/api/reservations`);
       const items = await r.json();
-      const el = document.getElementById('reservations-table');
+      const el    = document.getElementById('reservations-table');
+
       if (!items.length) {
         el.innerHTML = '<div class="empty"><div class="empty-icon">&#128203;</div>No reservations yet.</div>';
         return;
       }
+
       el.innerHTML = `
         <table>
-          <thead><tr><th>ID</th><th>User</th><th>Item</th><th>Date</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>${items.map(reservation => `
-            <tr>
-              <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${reservation.id}</td>
-              <td>${reservation.userName || reservation.userId}</td>
-              <td>${reservation.itemName || reservation.name}</td>
-              <td>${reservation.date} ${reservation.time}</td>
-              <td style="color:var(--accent3);font-weight:600">$${reservation.price || 0}</td>
-              <td><span class="badge badge-confirmed">${reservation.status}</span></td>
-              <td>
-                <button class="btn btn-secondary btn-sm" style="margin-bottom:4px" onclick="useReservationForPayment('${reservation.id}', '${reservation.price}')">Pay</button>
-                <button class="btn btn-danger btn-sm" onclick="cancelReservation('${reservation.id}')">Cancel</button>
-              </td>
-            </tr>`).join('')}
+          <thead>
+            <tr><th>ID</th><th>USER</th><th>ITEM</th><th>DATE</th><th>PRICE</th><th>STATUS</th><th>ACTION</th></tr>
+          </thead>
+          <tbody>
+            ${items.map(reservation => `
+              <tr>
+                <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${reservation.id}</td>
+                <td>${reservation.userName || reservation.userId}</td>
+                <td>${reservation.itemName || reservation.name}</td>
+                <td>${reservation.date} ${reservation.time}</td>
+                <td style="color:var(--accent3);font-weight:600">$${reservation.price || 0}</td>
+                <td><span class="badge badge-confirmed">${reservation.status}</span></td>
+                <td>
+                  <button class="btn btn-secondary btn-sm" style="margin-bottom:4px"
+                    onclick="useReservationForPayment('${reservation.id}', '${reservation.price}')">Pay</button>
+                  <button class="btn btn-danger btn-sm"
+                    onclick="cancelReservation('${reservation.id}')">Cancel</button>
+                </td>
+              </tr>`).join('')}
           </tbody>
         </table>`;
     } catch (error) {
@@ -751,25 +821,22 @@
     }
   }
 
-  // FIX 5: fills payment form with the reservation's locked price
-  function useReservationForPayment(reservationId, price) {
-    document.getElementById('pay-res-id').value = reservationId;
-    if (currentUser) document.getElementById('pay-user-id').value = currentUser.id;
-    document.getElementById('pay-amount').value = price;
-    switchTab('payments');
-    toast('Reservation details copied to payment form. Price is locked.', 'info');
-  }
-
+  // Creer une reservation : POST /api/reservations
+  // Necessite un token JWT dans le header Authorization
   async function createReservation() {
-    // FIX 2: block if not logged in
+    // Bloque si l utilisateur n est pas connecte
     if (!token) return toast('You must be logged in first.', 'error');
+
     const availabilityId = document.getElementById('res-avail-id').value.trim();
     if (!availabilityId) return toast('Availability ID is required.', 'error');
 
     try {
       const r = await fetch(`${API}/api/reservations`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`  // Token obligatoire pour cette route
+        },
         body: JSON.stringify({ availabilityId })
       });
       const d = await r.json();
@@ -782,6 +849,7 @@
     }
   }
 
+  // Annuler une reservation : DELETE /api/reservations/:id
   async function cancelReservation(id) {
     if (!confirm('Cancel this reservation?')) return;
     try {
@@ -796,29 +864,51 @@
     }
   }
 
+  // Copie les details de la reservation dans le formulaire de paiement
+  // Le prix est verrouille (champ readonly) et ne peut pas etre modifie
+  function useReservationForPayment(reservationId, price) {
+    document.getElementById('pay-res-id').value  = reservationId;
+    document.getElementById('pay-amount').value  = price;
+    if (currentUser) document.getElementById('pay-user-id').value = currentUser.id;
+    switchTab('payments');
+    toast('Reservation details copied to payment form. Price is locked.', 'info');
+  }
+
+  // ================================================
+  // PAYMENTS
+  // GET    /api/payments
+  // POST   /api/payments
+  // DELETE /api/payments/:id
+  // ================================================
+
+  // Charger et afficher l historique des paiements
   async function loadPayments() {
     try {
-      const r = await fetch(`${API}/api/payments`);
+      const r     = await fetch(`${API}/api/payments`);
       const items = await r.json();
-      const el = document.getElementById('payments-table');
+      const el    = document.getElementById('payments-table');
+
       if (!items.length) {
         el.innerHTML = '<div class="empty"><div class="empty-icon">&#128179;</div>No payments yet.</div>';
         return;
       }
-      // FIX 3: added Delete column
+
       el.innerHTML = `
         <table>
-          <thead><tr><th>ID</th><th>Reservation</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction</th><th>Action</th></tr></thead>
-          <tbody>${items.map(payment => `
-            <tr>
-              <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${payment.id}</td>
-              <td style="font-family:monospace;font-size:0.75rem">${payment.reservationId}</td>
-              <td style="color:var(--accent3);font-weight:600">$${payment.amount}</td>
-              <td>${String(payment.method).replace('_', ' ')}</td>
-              <td><span class="badge ${payment.status === 'success' ? 'badge-success' : 'badge-failed'}">${payment.status}</span></td>
-              <td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">${payment.transactionId || '-'}</td>
-              <td><button class="btn btn-danger btn-sm" onclick="deletePayment('${payment.id}')">Delete</button></td>
-            </tr>`).join('')}
+          <thead>
+            <tr><th>ID</th><th>RESERVATION</th><th>AMOUNT</th><th>METHOD</th><th>STATUS</th><th>TRANSACTION</th><th>ACTION</th></tr>
+          </thead>
+          <tbody>
+            ${items.map(payment => `
+              <tr>
+                <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${payment.id}</td>
+                <td style="font-family:monospace;font-size:0.75rem">${payment.reservationId}</td>
+                <td style="color:var(--accent3);font-weight:600">$${payment.amount}</td>
+                <td>${String(payment.method).replace('_', ' ')}</td>
+                <td><span class="badge ${payment.status === 'success' ? 'badge-success' : 'badge-failed'}">${payment.status}</span></td>
+                <td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">${payment.transactionId || '-'}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deletePayment('${payment.id}')">Delete</button></td>
+              </tr>`).join('')}
           </tbody>
         </table>`;
     } catch (error) {
@@ -826,6 +916,47 @@
     }
   }
 
+  // Traiter un paiement : POST /api/payments
+  async function processPayment() {
+    const reservationId = document.getElementById('pay-res-id').value.trim();
+    const userId        = document.getElementById('pay-user-id').value.trim();
+    const amount        = document.getElementById('pay-amount').value;
+    const method        = document.getElementById('pay-method').value;
+    if (!reservationId || !userId || !amount) return toast('All payment fields are required.', 'error');
+
+    // Valider les champs carte si la methode est credit_card ou debit_card
+    if (method === 'credit_card' || method === 'debit_card') {
+      const num  = document.getElementById('card-number').value.replace(/\s/g, '');
+      const exp  = document.getElementById('card-expiry').value;
+      const cvv  = document.getElementById('card-cvv').value;
+      const name = document.getElementById('card-name').value.trim();
+      if (num.length < 16) return toast('Enter a valid 16-digit card number.', 'error');
+      if (exp.length < 5)  return toast('Enter expiry date (MM/YY).', 'error');
+      if (cvv.length < 3)  return toast('Enter a 3-digit CVV.', 'error');
+      if (!name)           return toast('Enter the cardholder name.', 'error');
+    }
+
+    try {
+      const r = await fetch(`${API}/api/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservationId, userId, amount: Number(amount), method })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(getError(d, 'Payment failed.'), 'error');
+
+      if (d.payment?.status === 'success') {
+        toast(`Payment successful. TXN: ${d.payment.transactionId}`, 'success');
+      } else {
+        toast('Payment failed. Try again.', 'error');
+      }
+      loadPayments();
+    } catch (error) {
+      toast('Could not process payment.', 'error');
+    }
+  }
+
+  // Supprimer un paiement : DELETE /api/payments/:id
   async function deletePayment(id) {
     if (!confirm('Delete this payment record?')) return;
     try {
@@ -841,42 +972,23 @@
     }
   }
 
-  async function processPayment() {
-    const reservationId = document.getElementById('pay-res-id').value.trim();
-    const userId = document.getElementById('pay-user-id').value.trim();
-    const amount = document.getElementById('pay-amount').value;
+  // ================================================
+  // FORMULAIRE CARTE BANCAIRE
+  // Affiche/cache le formulaire selon la methode choisie
+  // ================================================
+
+  // Affiche le formulaire carte uniquement pour credit_card et debit_card
+  function toggleCardForm() {
     const method = document.getElementById('pay-method').value;
-    if (!reservationId || !userId || !amount) return toast('All payment fields are required.', 'error');
+    const form   = document.getElementById('card-details');
+    form.classList.toggle('visible', method === 'credit_card' || method === 'debit_card');
+  }
 
-    // FIX 4: validate card fields when card method is selected
-    if (method === 'credit_card' || method === 'debit_card') {
-      const num  = document.getElementById('card-number').value.replace(/\s/g, '');
-      const exp  = document.getElementById('card-expiry').value;
-      const cvv  = document.getElementById('card-cvv').value;
-      const name = document.getElementById('card-name').value.trim();
-      if (num.length < 16)  return toast('Enter a valid 16-digit card number.', 'error');
-      if (exp.length < 5)   return toast('Enter expiry date (MM/YY).', 'error');
-      if (cvv.length < 3)   return toast('Enter a 3-digit CVV.', 'error');
-      if (!name)            return toast('Enter the cardholder name.', 'error');
-    }
-
-    try {
-      const r = await fetch(`${API}/api/payments`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reservationId, userId, amount: Number(amount), method })
-      });
-      const d = await r.json();
-      if (!r.ok) return toast(getError(d, 'Payment failed.'), 'error');
-
-      if (d.payment?.status === 'success') {
-        toast(`Payment successful. TXN: ${d.payment.transactionId}`, 'success');
-      } else {
-        toast('Payment failed. Try again.', 'error');
-      }
-      loadPayments();
-    } catch (error) {
-      toast('Could not process payment.', 'error');
-    }
+  // Formatte automatiquement la date d expiration : 1234 → 12/34
+  function formatExpiry(input) {
+    let v = input.value.replace(/[^0-9]/g, '');
+    if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2, 4);
+    input.value = v;
   }
 </script>
 </body>

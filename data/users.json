@@ -110,5 +110,19 @@
     "email": "baba1@gmail.com",
     "password": "$2a$10$E2oSDt7e/W83n.fo/AreNO.DH1QBJzCESCiuQSRyKoYQXSFp5SGRi",
     "createdAt": "2026-05-13T22:20:02.577Z"
+  },
+  {
+    "id": "u_1778796351782",
+    "name": "nana",
+    "email": "nana@gmail.com",
+    "password": "$2a$10$BrPIXyhHz0GOkcp3OWSNTuFeWD4dahxhtPNygAjZHR2n1vSYWD5ti",
+    "createdAt": "2026-05-14T22:05:51.782Z"
+  },
+  {
+    "id": "u_1778797267157",
+    "name": "saad",
+    "email": "saad44@gmail.com",
+    "password": "$2a$10$izSpZEfeHl3ZVtihrGer/uGxyDEISSnqNFsK4L6sJuuREunm9TxEG",
+    "createdAt": "2026-05-14T22:21:07.157Z"
   }
 ]

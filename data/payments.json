@@ -110,14 +110,14 @@
     "createdAt": "2026-05-13T22:28:18.076Z"
   },
   {
-    "id": "p_1778711900508",
-    "reservationId": "r_1778711879003",
-    "userId": "u_1778710802577",
-    "amount": 666,
+    "id": "p_1778797327132",
+    "reservationId": "r_1778797308205",
+    "userId": "u_1778797267157",
+    "amount": 654321,
     "currency": "USD",
-    "method": "credit_card",
+    "method": "debit_card",
     "status": "success",
-    "transactionId": "TXN-1778711900508-3674",
-    "createdAt": "2026-05-13T22:38:20.508Z"
+    "transactionId": "TXN-1778797327132-3540",
+    "createdAt": "2026-05-14T22:22:07.132Z"
   }
 ]
