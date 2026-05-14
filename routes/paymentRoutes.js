@@ -71,4 +71,21 @@ router.get("/payments", (req, res) => {
   }
 });
 
+router.delete("/payments/:id", (req, res) => {
+  try {
+    const payments = readPayments();
+    const filteredPayments = payments.filter((payment) => payment.id !== req.params.id);
+
+    if (payments.length === filteredPayments.length) {
+      return res.status(404).json({ message: "Payment not found" });
+    }
+
+    writePayments(filteredPayments);
+
+    return res.json({ message: "Payment deleted successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: "Could not delete payment", error: error.message });
+  }
+});
+
 module.exports = router;

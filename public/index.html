@@ -138,6 +138,7 @@
     }
     input:focus, select:focus { border-color: var(--accent); }
     input::placeholder { color: var(--muted); }
+    input[readonly] { opacity: 0.6; cursor: not-allowed; }
 
     .btn {
       padding: 11px 24px; border-radius: 10px;
@@ -254,13 +255,22 @@
     }
     .auth-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 
-    .token-box {
-      background: var(--surface2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 14px;
-      font-size: 0.72rem; color: var(--accent3);
-      word-break: break-all; font-family: monospace;
-      margin-top: 10px; display: none;
+    /* FIX 1: token box always hidden */
+    .token-box { display: none !important; }
+
+    .card-details { display: none; margin-top: 12px; }
+    .card-details.visible { display: block; }
+
+    /* FIX 4: card form hidden by default, shown via JS */
+    .card-details {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 14px;
+      display: none;
     }
+    .card-details.visible { display: block; }
 
     .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
 
@@ -310,6 +320,7 @@
     <button class="tab" onclick="switchTab('payments')" id="tab-payments"><span class="tab-icon">&#128179;</span>Payments</button>
   </div>
 
+  <!-- AUTH PANEL -->
   <div class="panel active" id="panel-auth">
     <div class="auth-toggle">
       <button class="auth-btn active" id="auth-login-btn" onclick="showAuthForm('login')">Login</button>
@@ -328,6 +339,7 @@
           <input type="password" id="login-password" placeholder="minimum 6 characters" />
         </div>
         <button class="btn btn-primary" onclick="login()">Login &rarr;</button>
+        <!-- FIX 1: token-box is always hidden via CSS -->
         <div class="token-box" id="token-display"></div>
       </div>
 
@@ -350,6 +362,7 @@
     </div>
   </div>
 
+  <!-- AVAILABILITY PANEL -->
   <div class="panel" id="panel-availability">
     <div class="card">
       <div class="card-title">Add Availability Slot</div>
@@ -396,6 +409,7 @@
     </div>
   </div>
 
+  <!-- RESERVATIONS PANEL -->
   <div class="panel" id="panel-reservations">
     <div class="card">
       <div class="card-title">Make a Reservation</div>
@@ -419,6 +433,7 @@
     </div>
   </div>
 
+  <!-- PAYMENTS PANEL -->
   <div class="panel" id="panel-payments">
     <div class="card">
       <div class="card-title">Process a Payment</div>
@@ -434,19 +449,45 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>AMOUNT ($)</label>
-          <input type="number" id="pay-amount" placeholder="100" min="1" />
+          <label>AMOUNT ($) — locked to reservation price</label>
+          <!-- FIX 5: readonly, price is auto-filled and cannot be changed -->
+          <input type="number" id="pay-amount" placeholder="Auto-filled from reservation" readonly />
         </div>
         <div class="form-group">
           <label>PAYMENT METHOD</label>
-          <select id="pay-method">
+          <!-- FIX 4: toggleCardForm() called on change -->
+          <select id="pay-method" onchange="toggleCardForm()">
             <option value="credit_card">Credit Card</option>
             <option value="debit_card">Debit Card</option>
-            <option value="paypal">PayPal</option>
-            <option value="cash">Cash</option>
           </select>
         </div>
       </div>
+
+      <!-- FIX 4: card details form, shown only for credit/debit card -->
+      <div class="card-details" id="card-details">
+        <div class="form-group">
+          <label>CARD NUMBER</label>
+          <input type="text" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19"
+            oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/(.{4})/g,'$1 ').trim()" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>EXPIRY DATE</label>
+            <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5"
+              oninput="formatExpiry(this)" />
+          </div>
+          <div class="form-group">
+            <label>CVV</label>
+            <input type="text" id="card-cvv" placeholder="123" maxlength="3"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>CARDHOLDER NAME</label>
+          <input type="text" id="card-name" placeholder="Name on card" />
+        </div>
+      </div>
+
       <button class="btn btn-success" onclick="processPayment()">Pay Now</button>
     </div>
 
@@ -464,7 +505,16 @@
 <script>
   const API = '';
   let token = localStorage.getItem('token') || null;
-  let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+  let currentUser = null;
+  try {
+    const userStr = localStorage.getItem('user');
+    if (userStr && userStr !== 'undefined' && userStr !== 'null') {
+      currentUser = JSON.parse(userStr);
+    }
+  } catch (e) {
+    localStorage.removeItem('user');
+    currentUser = null;
+  }
 
   window.onload = () => {
     updateNavUser();
@@ -472,6 +522,7 @@
     loadAvailability();
     loadReservations();
     loadPayments();
+    toggleCardForm(); // show card form on load since credit_card is default
   };
 
   async function checkGateway() {
@@ -514,12 +565,15 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password })
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) return toast(getError(d, 'Registration failed.'), 'error');
       toast('Account created. Please log in.', 'success');
+      document.getElementById('reg-name').value = '';
+      document.getElementById('reg-email').value = '';
+      document.getElementById('reg-password').value = '';
       showAuthForm('login');
     } catch (error) {
-      toast('Could not reach server.', 'error');
+      toast('Could not reach server. Make sure all services are running.', 'error');
     }
   }
 
@@ -533,31 +587,26 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) return toast(getError(d, 'Login failed.'), 'error');
 
       token = d.token;
       currentUser = d.user;
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(currentUser));
-
-      const tokenDisplay = document.getElementById('token-display');
-      tokenDisplay.textContent = 'Token: ' + token;
-      tokenDisplay.style.display = 'block';
-
       updateNavUser();
       toast(`Welcome back, ${d.user.name}!`, 'success');
     } catch (error) {
-      toast('Could not reach server.', 'error');
+      toast('Could not reach server. Make sure all services are running.', 'error');
     }
   }
 
+  // LOGOUT button
   function logout() {
     token = null;
     currentUser = null;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    document.getElementById('token-display').style.display = 'none';
     updateNavUser();
     toast('Logged out.', 'info');
   }
@@ -579,6 +628,19 @@
     document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
     document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  // FIX 4: show card details form only for credit_card or debit_card
+  function toggleCardForm() {
+    const method = document.getElementById('pay-method').value;
+    const form = document.getElementById('card-details');
+    form.classList.toggle('visible', method === 'credit_card' || method === 'debit_card');
+  }
+
+  function formatExpiry(input) {
+    let v = input.value.replace(/[^0-9]/g, '');
+    if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2, 4);
+    input.value = v;
   }
 
   async function loadAvailability() {
@@ -677,7 +739,10 @@
               <td>${reservation.date} ${reservation.time}</td>
               <td style="color:var(--accent3);font-weight:600">$${reservation.price || 0}</td>
               <td><span class="badge badge-confirmed">${reservation.status}</span></td>
-              <td><button class="btn btn-danger btn-sm" onclick="cancelReservation('${reservation.id}')">Cancel</button></td>
+              <td>
+                <button class="btn btn-secondary btn-sm" style="margin-bottom:4px" onclick="useReservationForPayment('${reservation.id}', '${reservation.price}')">Pay</button>
+                <button class="btn btn-danger btn-sm" onclick="cancelReservation('${reservation.id}')">Cancel</button>
+              </td>
             </tr>`).join('')}
           </tbody>
         </table>`;
@@ -686,7 +751,17 @@
     }
   }
 
+  // FIX 5: fills payment form with the reservation's locked price
+  function useReservationForPayment(reservationId, price) {
+    document.getElementById('pay-res-id').value = reservationId;
+    if (currentUser) document.getElementById('pay-user-id').value = currentUser.id;
+    document.getElementById('pay-amount').value = price;
+    switchTab('payments');
+    toast('Reservation details copied to payment form. Price is locked.', 'info');
+  }
+
   async function createReservation() {
+    // FIX 2: block if not logged in
     if (!token) return toast('You must be logged in first.', 'error');
     const availabilityId = document.getElementById('res-avail-id').value.trim();
     if (!availabilityId) return toast('Availability ID is required.', 'error');
@@ -730,9 +805,10 @@
         el.innerHTML = '<div class="empty"><div class="empty-icon">&#128179;</div>No payments yet.</div>';
         return;
       }
+      // FIX 3: added Delete column
       el.innerHTML = `
         <table>
-          <thead><tr><th>ID</th><th>Reservation</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction</th></tr></thead>
+          <thead><tr><th>ID</th><th>Reservation</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction</th><th>Action</th></tr></thead>
           <tbody>${items.map(payment => `
             <tr>
               <td style="font-family:monospace;font-size:0.75rem;color:var(--muted)">${payment.id}</td>
@@ -741,11 +817,27 @@
               <td>${String(payment.method).replace('_', ' ')}</td>
               <td><span class="badge ${payment.status === 'success' ? 'badge-success' : 'badge-failed'}">${payment.status}</span></td>
               <td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">${payment.transactionId || '-'}</td>
+              <td><button class="btn btn-danger btn-sm" onclick="deletePayment('${payment.id}')">Delete</button></td>
             </tr>`).join('')}
           </tbody>
         </table>`;
     } catch (error) {
       toast('Could not load payments.', 'error');
+    }
+  }
+
+  async function deletePayment(id) {
+    if (!confirm('Delete this payment record?')) return;
+    try {
+      const r = await fetch(`${API}/api/payments/${id}`, { method: 'DELETE' });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        return toast(getError(d, 'Could not delete payment.'), 'error');
+      }
+      toast('Payment deleted.', 'success');
+      loadPayments();
+    } catch (error) {
+      toast('Could not delete payment.', 'error');
     }
   }
 
@@ -755,6 +847,18 @@
     const amount = document.getElementById('pay-amount').value;
     const method = document.getElementById('pay-method').value;
     if (!reservationId || !userId || !amount) return toast('All payment fields are required.', 'error');
+
+    // FIX 4: validate card fields when card method is selected
+    if (method === 'credit_card' || method === 'debit_card') {
+      const num  = document.getElementById('card-number').value.replace(/\s/g, '');
+      const exp  = document.getElementById('card-expiry').value;
+      const cvv  = document.getElementById('card-cvv').value;
+      const name = document.getElementById('card-name').value.trim();
+      if (num.length < 16)  return toast('Enter a valid 16-digit card number.', 'error');
+      if (exp.length < 5)   return toast('Enter expiry date (MM/YY).', 'error');
+      if (cvv.length < 3)   return toast('Enter a 3-digit CVV.', 'error');
+      if (!name)            return toast('Enter the cardholder name.', 'error');
+    }
 
     try {
       const r = await fetch(`${API}/api/payments`, {

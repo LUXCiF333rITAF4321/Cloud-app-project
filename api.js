@@ -61,21 +61,14 @@ function healthResponse() {
   };
 }
 
-app.get("/health", (req, res) => {
-  res.json(healthResponse());
-});
-
-// Frontend-friendly API routes. The UI calls these URLs.
-app.get("/api/health", (req, res) => {
-  res.json(healthResponse());
-});
+app.get("/health", (req, res) => res.json(healthResponse()));
+app.get("/api/health", (req, res) => res.json(healthResponse()));
 
 app.use("/api/users", forwardToService(USER_SERVICE_URL, "/api/users"));
 app.use("/api/availability", forwardToService(AVAILABILITY_SERVICE_URL, "/api"));
 app.use("/api/reservations", forwardToService(RESERVATION_SERVICE_URL, "/api"));
 app.use("/api/payments", forwardToService(PAYMENT_SERVICE_URL, "/api"));
 
-// Original gateway routes are kept too, so direct API testing still works.
 app.use("/users", forwardToService(USER_SERVICE_URL, "/users"));
 app.use("/availability", forwardToService(AVAILABILITY_SERVICE_URL));
 app.use("/reservations", forwardToService(RESERVATION_SERVICE_URL));
